@@ -1,0 +1,17 @@
+core:
+  version: 1.x
+  js:
+    assets/js/select_search.js: { attributes: { defer: true } }
+  css:
+    theme:
+      assets/css/select_search.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
+    - core/once
+
+fuzzy:
+  js:
+    assets/js/fuse.min.js: { attributes: { defer: true } }
+  dependencies:
+    - select_search/core

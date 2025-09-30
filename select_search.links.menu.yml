@@ -1,0 +1,6 @@
+select_search.settings:
+  title: 'Select Search'
+  description: 'Defaults for the Select Search enhancement.'
+  route_name: select_search.settings
+  parent: system.admin_config_ui
+  weight: 50

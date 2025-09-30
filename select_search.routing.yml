@@ -1,0 +1,7 @@
+select_search.settings:
+  path: '/admin/config/user-interface/select-search'
+  defaults:
+    _form: '\Drupal\select_search\Form\SettingsForm'
+    _title: 'Select Search'
+  requirements:
+    _permission: 'administer site configuration'

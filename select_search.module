@@ -1,0 +1,210 @@
+<?php
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Render\Element;
+use Drupal\Component\Utility\Html;
+
+/**
+ * Implements hook_element_info_alter().
+ */
+function select_search_element_info_alter(array &$types) {
+  if (isset($types['select'])) {
+    $types['select']['#select_search'] = FALSE;
+    $types['select']['#select_search_fuzzy'] = FALSE;
+    $types['select']['#select_search_min_chars'] = 0;
+    $types['select']['#select_search_placeholder'] = t('Type to filter…');
+    $types['select']['#select_search_show_clear'] = TRUE;
+    $types['select']['#select_search_show_no_matches'] = TRUE;
+    $types['select']['#select_search_debounce_ms'] = 120;
+    $types['select']['#select_search_highlight'] = TRUE;
+    // NEW: combobox mode on by default.
+    $types['select']['#select_search_combobox'] = TRUE;
+  }
+}
+
+
+/**
+ * Implements hook_form_alter().
+ *
+ * Attaches to selects when explicitly enabled or via class, and optionally in admin.
+ */
+function select_search_form_alter(array &$form, FormStateInterface $form_state, $form_id) {
+  $config = \Drupal::config('select_search.settings');
+
+  $auto_admin = (bool) $config->get('auto_enable_admin_forms');
+  $default_fuzzy = (bool) $config->get('default_fuzzy');
+  $default_min_chars = (int) $config->get('default_min_chars');
+  $default_placeholder = $config->get('default_placeholder') ?: t('Type to filter…');
+  $default_show_clear = (bool) $config->get('default_show_clear');
+  $default_show_no_matches = (bool) $config->get('default_show_no_matches');
+  $default_debounce_ms = (int) $config->get('default_debounce_ms');
+  $default_highlight = (bool) $config->get('default_highlight');
+
+  _select_search_walk_and_attach($form, [
+    'auto_admin' => $auto_admin,
+    'default_fuzzy' => $default_fuzzy,
+    'default_min_chars' => $default_min_chars,
+    'default_placeholder' => $default_placeholder,
+    'default_show_clear' => $default_show_clear,
+    'default_show_no_matches' => $default_show_no_matches,
+    'default_debounce_ms' => $default_debounce_ms,
+    'default_highlight' => $default_highlight,
+  ]);
+  
+  // Handle specific field customizations
+  select_search_form_alter_specific_fields($form, $form_state, $form_id);
+}
+
+/**
+ * Walks a render array and attaches the behavior to eligible selects.
+ */
+function _select_search_walk_and_attach(array &$element, array $defaults) {
+  if (!is_array($element)) {
+    return;
+  }
+
+  if (($element['#type'] ?? NULL) === 'select') {
+    $classes = $element['#attributes']['class'] ?? [];
+    $explicit = !empty($element['#select_search']) || in_array('select-search', $classes, TRUE);
+
+    $in_admin = \Drupal::service('router.admin_context')->isAdminRoute();
+    $eligible_by_admin = $defaults['auto_admin'] && $in_admin;
+
+    if ($explicit || $eligible_by_admin) {
+      // Ensure ID exists.
+      $element['#id'] = $element['#id'] ?? \Drupal\Component\Utility\Html::getUniqueId('edit-select');
+      $element['#attributes']['id'] = $element['#id'];
+      $element['#attributes']['class'][] = 'js-select-search';
+
+      // Pick library (fuzzy or core).
+      $use_fuzzy = $element['#select_search_fuzzy'] ?? $defaults['default_fuzzy'];
+      $element['#attached']['library'][] = $use_fuzzy ? 'select_search/fuzzy' : 'select_search/core';
+
+      // 👉 Put the settings block right here:
+      $settings = [
+        'selector' => '#' . $element['#id'],
+        'fuzzy' => (bool) ($element['#select_search_fuzzy'] ?? $defaults['default_fuzzy']),
+        'minChars' => (int) ($element['#select_search_min_chars'] ?? $defaults['default_min_chars']),
+        'placeholder' => (string) ($element['#select_search_placeholder'] ?? $defaults['default_placeholder']),
+        'showClear' => (bool) ($element['#select_search_show_clear'] ?? $defaults['default_show_clear']),
+        'showNoMatches' => (bool) ($element['#select_search_show_no_matches'] ?? $defaults['default_show_no_matches']),
+        'debounceMs' => (int) ($element['#select_search_debounce_ms'] ?? $defaults['default_debounce_ms']),
+        'highlight' => (bool) ($element['#select_search_highlight'] ?? $defaults['default_highlight']),
+        'combobox' => (bool) ($element['#select_search_combobox'] ?? TRUE), // 👈 new flag
+      ];
+
+      $element['#attached']['drupalSettings']['selectSearch'][] = $settings;
+    }
+  }
+
+  foreach (\Drupal\Core\Render\Element::children($element) as $child) {
+    _select_search_walk_and_attach($element[$child], $defaults);
+  }
+}
+
+/**
+ * Implements hook_preprocess_select().
+ * 
+ * Ensures job title field has a blank empty option at render time.
+ */
+function select_search_preprocess_select(&$variables) {
+  $element = $variables['element'];
+  
+  // Check if this is the job title field
+  if (isset($element['#name']) && $element['#name'] === 'field_job_title') {
+    // Look for the "_none" option and replace its text with empty string
+    if (isset($variables['options'])) {
+      foreach ($variables['options'] as &$option) {
+        if (isset($option['value']) && $option['value'] === '_none') {
+          $option['label'] = '';
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Implements hook_form_alter() for specific field handling.
+ */
+function select_search_form_alter_specific_fields(array &$form, FormStateInterface $form_state, $form_id) {
+  // Specifically handle job title field to ensure blank empty option
+  if (isset($form['field_job_title'])) {
+    $widget = &$form['field_job_title']['widget'];
+    if (isset($widget[0]) && is_array($widget[0])) {
+      // Set empty option to blank
+      $widget[0]['#empty_option'] = '';
+      $widget[0]['#empty_value'] = '';
+      
+      // Also modify the options array directly if it exists
+      if (isset($widget[0]['#options']) && is_array($widget[0]['#options'])) {
+        // Remove the existing empty option and add our blank one
+        if (isset($widget[0]['#options']['_none'])) {
+          unset($widget[0]['#options']['_none']);
+        }
+        // Add blank option at the beginning
+        $widget[0]['#options'] = ['' => ''] + $widget[0]['#options'];
+      }
+    }
+  }
+}
+
+/**
+ * Integrate with the 'select_or_other' widget by tagging its inner select.
+ */
+/**
+ * Ensure our search attaches to select widgets and make the empty option label blank.
+ */
+function select_search_field_widget_form_alter(array &$element, FormStateInterface $form_state, array $context) {
+  $plugin_id = $context['widget']->getPluginId();
+
+  // Helper to blank the empty option label safely.
+  $blank_empty_option = static function (array &$select) {
+    // For job title field, always blank the empty option regardless of required status
+    $field_name = $select['#field_name'] ?? '';
+    if ($field_name === 'field_job_title') {
+      $select['#empty_option'] = '';
+      $select['#empty_value'] = '';
+      return;
+    }
+    
+    // For other fields, respect required status
+    $is_required = !empty($select['#required']);
+    if ($is_required) {
+      return;
+    }
+    // If an empty option/value is present (or Drupal would add one), make its label blank.
+    // This avoids "- None -" appearing as the visible label.
+    $select['#empty_option'] = '';
+    // Keep empty value as empty string so "no selection" still posts correctly.
+    $select['#empty_value'] = $select['#empty_value'] ?? '';
+  };
+
+  // 1) Contrib "select_or_other" widgets are composite; tag the INNER select.
+  if ($plugin_id === 'select_or_other' || str_starts_with($plugin_id, 'select_or_other')) {
+    if (isset($element['select']) && is_array($element['select']) && (($element['select']['#type'] ?? NULL) === 'select')) {
+      // Turn on our enhancement.
+      $element['select']['#select_search'] = TRUE;
+      // Default to combobox mode unless you've overridden it elsewhere.
+      $element['select']['#select_search_combobox'] = $element['select']['#select_search_combobox'] ?? TRUE;
+
+      // Make the default (empty) label blank so it doesn't show "- None -".
+      $blank_empty_option($element['select']);
+    }
+  }
+
+  // 2) Core 'options_select' (List fields using a plain select).
+  if ($plugin_id === 'options_select') {
+    // Turn on our enhancement for convenience.
+    $element['#select_search'] = $element['#select_search'] ?? TRUE;
+    $element['#select_search_combobox'] = $element['#select_search_combobox'] ?? TRUE;
+
+    // Blank the empty option label if this select is not required.
+    $blank_empty_option($element);
+  }
+
+  // 3) If you’ve created the custom widget 'options_select_search', it already
+  // sets #select_search; but we can still ensure the empty option label is blank.
+  if ($plugin_id === 'options_select_search') {
+    $blank_empty_option($element);
+  }
+}

@@ -1,0 +1,106 @@
+.select-search__wrapper {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "input clear"
+    "select select"
+    "nomatch nomatch";
+  gap: .375rem .375rem;
+  align-items: center;
+  max-width: 100%;
+}
+
+.select-search__input {
+  grid-area: input;
+  padding: .375rem .5rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.select-search__clear {
+  grid-area: clear;
+  padding: .375rem .5rem;
+  line-height: 1;
+  border: 1px solid var(--select-search-border, #c8c8c8);
+  border-radius: .25rem;
+  background: #f7f7f7;
+  cursor: pointer;
+}
+
+.select-search__no-matches {
+  grid-area: nomatch;
+  font-size: .9em;
+  color: #a00;
+}
+
+.js-select-search {
+  grid-area: select;
+  min-width: 16rem;
+  max-width: 100%;
+}
+/* Combobox layout */
+.select-search__combo {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "input clear"
+    "popup popup";
+  gap: .375rem;
+}
+
+.select-search__combo-input {
+  grid-area: input;
+  width: 100%;
+  padding: .375rem .5rem;
+  box-sizing: border-box;
+}
+
+.select-search__clear {
+  grid-area: clear;
+  padding: .375rem .5rem;
+  line-height: 1;
+  border: 1px solid #c8c8c8;
+  border-radius: .25rem;
+  background: #f7f7f7;
+  cursor: pointer;
+}
+
+.select-search__listbox {
+  grid-area: popup;
+  position: absolute;
+  z-index: 1000;
+  left: 0;
+  right: 0;
+  margin-top: .125rem;
+  max-height: 16rem;
+  overflow: auto;
+  border: 1px solid #c8c8c8;
+  background: #fff;
+  border-radius: .25rem;
+  box-shadow: 0 4px 16px rgba(0,0,0,.08);
+}
+
+.select-search__option {
+  padding: .375rem .5rem;
+  cursor: pointer;
+}
+
+.select-search__option.is-active {
+  background: rgba(0,0,0,.06);
+}
+
+.select-search__option.is-disabled {
+  color: #999;
+  cursor: not-allowed;
+}
+
+.select-search__no-matches {
+  font-size: .9em;
+  color: #a00;
+  padding: .375rem .5rem;
+}
+
+/* Keep for inline mode */
+.select-search__wrapper { display: grid; gap: .375rem .375rem; grid-template-columns: 1fr auto; }
+.select-search__input { padding: .375rem .5rem; width: 100%; }

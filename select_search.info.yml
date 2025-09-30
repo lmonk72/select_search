@@ -1,0 +1,6 @@
+name: Select Search
+type: module
+description: Adds a searchable filter box to select lists (substring or fuzzy) with an optional field widget.
+core_version_requirement: ^10 || ^11
+package: "Custom"
+configure: select_search.settings

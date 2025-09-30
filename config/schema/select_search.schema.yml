@@ -1,0 +1,28 @@
+select_search.settings:
+  type: config_object
+  label: 'Select Search settings'
+  mapping:
+    auto_enable_admin_forms:
+      type: boolean
+      label: 'Auto-enable on admin forms'
+    default_fuzzy:
+      type: boolean
+      label: 'Use fuzzy search by default'
+    default_min_chars:
+      type: integer
+      label: 'Minimum characters before filtering'
+    default_placeholder:
+      type: text
+      label: 'Search placeholder'
+    default_show_clear:
+      type: boolean
+      label: 'Show clear button'
+    default_show_no_matches:
+      type: boolean
+      label: 'Show “No matches” message'
+    default_debounce_ms:
+      type: integer
+      label: 'Debounce milliseconds'
+    default_highlight:
+      type: boolean
+      label: 'Highlight matched text'
